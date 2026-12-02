@@ -11,14 +11,8 @@ for required in \
   S3_SECRET_KEY \
   CLOUDFLARE_TOKEN \
   MIKROTIK_USERNAME \
-  MIKROTIK_PASSWORD \
-  GF_SECURITY_ADMIN_USER \
-  GF_SECURITY_ADMIN_PASSWORD \
-  AUTHENTIK_BOOTSTRAP_EMAIL \
-  AUTHENTIK_BOOTSTRAP_PASSWORD_HASH \
-  AUTHENTIK_BOOTSTRAP_TOKEN \
-  AUTHENTIK_SECRET_KEY \
-  KOPIA_PASSWORD; do
+  MIKROTIK_PASSWORD; do
+
   if [[ -z "${!required:-}" ]]; then
     echo "${required} is not set; run this through fnox" >&2
     exit 1
@@ -94,16 +88,3 @@ put_secret "network-system/cloudflare-api-token" \
 put_secret "network-system/mikrotik-credentials" \
   "MIKROTIK_USERNAME" "${MIKROTIK_USERNAME}" \
   "MIKROTIK_PASSWORD" "${MIKROTIK_PASSWORD}"
-
-put_secret "observability-system/grafana-admin" \
-  "GF_SECURITY_ADMIN_USER" "${GF_SECURITY_ADMIN_USER}" \
-  "GF_SECURITY_ADMIN_PASSWORD" "${GF_SECURITY_ADMIN_PASSWORD}"
-
-put_secret "security-system/authentik" \
-  "AUTHENTIK_BOOTSTRAP_EMAIL" "${AUTHENTIK_BOOTSTRAP_EMAIL}" \
-  "AUTHENTIK_BOOTSTRAP_PASSWORD_HASH" "${AUTHENTIK_BOOTSTRAP_PASSWORD_HASH}" \
-  "AUTHENTIK_BOOTSTRAP_TOKEN" "${AUTHENTIK_BOOTSTRAP_TOKEN}" \
-  "AUTHENTIK_SECRET_KEY" "${AUTHENTIK_SECRET_KEY}"
-
-put_secret "storage-system/kopia" \
-  "KOPIA_PASSWORD" "${KOPIA_PASSWORD}"

@@ -3,15 +3,16 @@
 ## Overview
 Git-driven, GitOps-managed bare-metal Kubernetes homelab. Talos Linux hosts are
 provisioned declaratively; everything above the OS is reconciled by Flux from a
-signed OCI artifact. Secrets never live in git — they are pulled from `pass` at
-apply time.
+signed OCI artifact. Secrets never live in git — `pass` is the bootstrap and
+break-glass source, OpenBao is the runtime secret store, and External Secrets
+Operator syncs values into Kubernetes.
 
 ## Repo layout
 ```
 .                          root just/mise/fnox glue
 └── compute-cluster/       the Kubernetes cluster
     ├── talos/             Talos machine configs (topf)
-    └── kubernetes/        apps, ks (Flux entrypoints), secrets
+    └── kubernetes/        apps, ks (Flux entrypoints), bootstrap-secrets
 ```
 Root `.justfile` delegates to `compute-cluster/mod.just`, which fans out to
 `kubernetes/` and `talos/`.
@@ -61,7 +62,7 @@ Dual-stack throughout: pods `fd00:10:30::/56` + `10.30.0.0/16`, services
 Directory roles:
 - `apps/` — workloads, one directory per app
 - `ks/` — one Flux `Kustomization` per namespace, pointing at `apps/<ns>`
-- `secrets/` — bootstrap Secret templates (pass → OpenBao)
+- `bootstrap-secrets/` — bootstrap Secret templates (pass → OpenBao)
 - `components/` — reusable kustomize components (e.g. `postgres`)
 
 Flux itself:
@@ -82,9 +83,9 @@ App pattern: each app directory contains `kustomization.yaml` +
 
 ## Bootstrap flow (`compute-cluster/kubernetes/mod.just`)
 `wait` (API up) → `crds` (`flate build hr --only-crds`) → `namespaces` →
-`secrets` (bootstrap only: `fnox exec -- envsubst | kubectl apply`) → `cni`
+`bootstrap-secrets` (`fnox exec -- envsubst | kubectl apply`) → `cni`
 (Cilium + BGP) → `flux` (Flux Operator) → `reconciliation` (apply the
-FluxInstance) → `openbao-seed` (idempotent seed of workload secrets from
+FluxInstance) → `openbao-seed` (idempotent seed of the bridge secrets from
 `pass` into OpenBao). After this, Flux owns everything.
 
 ## Platform components by namespace
@@ -105,7 +106,7 @@ FluxInstance) → `openbao-seed` (idempotent seed of workload secrets from
 - **openbao-system**: OpenBao 2.7 (2 replicas, PostgreSQL storage, static
   auto-unseal) and its dedicated CloudNative-PG Postgres cluster (3 instances,
   TLS-only, Backblaze backups). ESO's `ClusterSecretStore/openbao` is defined
-  here; OpenBao UI is at `bao.paradisenetworkz.com`.
+  in `security-system`; OpenBao UI is at `bao.paradisenetworkz.com`.
 - **observability-system**: VictoriaMetrics k8s stack, Grafana Operator
   (HA, Postgres backend, anonymous auth, route `grafana.paradisenetworkz.com`).
 - **flux-system**: Flux Operator + Tofu controller.
@@ -129,18 +130,21 @@ FluxInstance) → `openbao-seed` (idempotent seed of workload secrets from
 
 ## Secrets design
 `pass` is the bootstrap and break-glass source; OpenBao is the runtime secret
-store. Only bootstrap values stay in `pass` and are rendered with `envsubst`:
-Talos secrets, the OpenBao static seal key, the OpenBao break-glass admin
-password, the OpenBao database S3 credentials, and the Cloudflare token used to
-seed cert-manager.
+store. The bootstrap/bridge values kept in `pass` are Talos secrets, the OpenBao
+static seal key, the OpenBao break-glass admin password, the OpenBao database S3
+credentials, Cloudflare, and Mikrotik. The OpenBao-specific bootstrap Secrets
+live in `bootstrap-secrets/`.
 
-Everything else is seeded into OpenBao's KV v2 engine by
-`just compute-cluster kubernetes openbao-seed` (idempotent: existing paths are
-skipped unless `OPENBAO_SEED_FORCE=true`). External Secrets Operator reads from
-OpenBao through `ClusterSecretStore/openbao` and materializes native Kubernetes
-Secrets. OpenBao itself uses PostgreSQL storage on a dedicated CNPG cluster;
-OpenBao creates the schema as the database owner. No plaintext secrets are
-stored in git.
+A small set of bridge secrets (S3, Cloudflare, and Mikrotik) is seeded into
+OpenBao's KV v2 engine by `just compute-cluster kubernetes openbao-seed`
+(idempotent: existing paths are skipped unless `OPENBAO_SEED_FORCE=true`).
+OpenBao is authoritative for the remaining workload secrets; the Kopia password
+is retained in `pass` as an out-of-band break-glass copy even though OpenBao is
+the runtime source. External Secrets Operator reads from OpenBao through
+`ClusterSecretStore/openbao` and materializes native Kubernetes Secrets. OpenBao
+itself uses PostgreSQL storage on a dedicated CNPG cluster; OpenBao creates the
+schema as the database owner, and CNPG/Barman backs up that database. No
+plaintext secrets are stored in git.
 
 ## CI/CD
 Single workflow triggered on `main`: build a signed OCI artifact → Flux pulls

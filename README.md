@@ -25,7 +25,7 @@ GitHub Actions, Kubernetes, Flux, and Terraform.
 │   └── kubernetes/
 │       ├── apps/           # workloads, one directory per app
 │       ├── ks/             # Flux entrypoints, one per namespace
-│       ├── secrets/        # bootstrap Secret templates (pass → OpenBao)
+│       ├── bootstrap-secrets/ # bootstrap Secret templates (pass → OpenBao)
 │       └── components/     # reusable kustomize components
 └── docs/                   # design documents
 ```
@@ -34,10 +34,18 @@ GitHub Actions, Kubernetes, Flux, and Terraform.
 
 Secrets never live in git. `pass` is the bootstrap and break-glass source;
 OpenBao is the runtime secret store, and External Secrets Operator syncs values
-into Kubernetes. Only bootstrap values (Talos, OpenBao unseal/admin, OpenBao
-database backup credentials, Cloudflare seed) are rendered with `envsubst`.
-Workload secrets are seeded into OpenBao from `pass` by
-`just compute-cluster kubernetes openbao-seed`.
+into Kubernetes.
+
+The bootstrap/bridge values kept in `pass` are: Talos secrets, the OpenBao seal
+key and break-glass admin, the OpenBao database S3 credentials, Cloudflare, and
+Mikrotik. The OpenBao-specific bootstrap Secrets live in `bootstrap-secrets/`.
+
+A small set of bridge secrets is seeded into OpenBao from `pass` by
+`just compute-cluster kubernetes openbao-seed`: S3, Cloudflare, and Mikrotik.
+OpenBao is authoritative for the remaining workload secrets; its PostgreSQL
+database is backed up by CloudNative-PG/Barman. The Kopia password remains in
+`pass` as an out-of-band break-glass copy even though OpenBao is the runtime
+source.
 
 Required `pass` entries are declared in the per-scope `fnox.toml` files
 (`compute-cluster/talos/`, `compute-cluster/kubernetes/`).
@@ -52,8 +60,8 @@ openssl rand -base64 24 | tr -d '\n' |
 ```
 
 The existing `S3_ACCESS_KEY` and `S3_SECRET_KEY` entries are reused for the
-OpenBao database's own Backblaze backups. The rest of the workload secrets are
-seeded into OpenBao from `pass`.
+OpenBao database's own Backblaze backups. The seed step writes only the bridge
+secrets; OpenBao is authoritative for the rest of the workload secrets.
 
 ## Bootstrap
 
@@ -70,7 +78,7 @@ Individual phases:
 
 ```sh
 just compute-cluster talos        # apply Talos configs, kubeconfig, talosconfig
-just compute-cluster kubernetes   # CRDs → namespaces → secrets → CNI → Flux → seed
+just compute-cluster kubernetes   # CRDs → namespaces → bootstrap-secrets → CNI → Flux → seed
 just compute-cluster kubernetes openbao-seed  # idempotent; skips existing KV paths
 ```
 

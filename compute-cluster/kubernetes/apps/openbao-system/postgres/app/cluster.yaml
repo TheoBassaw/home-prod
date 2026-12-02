@@ -25,3 +25,12 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: backblaze
+  bootstrap:
+    recovery:
+      source: origin
+  externalClusters:
+    - name: origin
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: backblaze

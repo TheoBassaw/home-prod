@@ -2,7 +2,7 @@ set quiet := true
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
 [private]
-default: wait crds namespaces secrets cni flux reconciliation openbao-seed
+default: wait crds namespaces bootstrap-secrets cni flux reconciliation openbao-seed
 
 # Wait until api server is available
 [private]
@@ -25,8 +25,8 @@ namespaces:
   done
 
 # Apply Secrets
-secrets:
-  find ./secrets -type f | while read -r f; do \
+bootstrap-secrets:
+  find ./bootstrap-secrets -type f | while read -r f; do \
     fnox exec -- envsubst < "$f" | kubectl apply --server-side --field-manager kubectl --force-conflicts -f - ; \
   done
 
@@ -46,7 +46,7 @@ flux:
 reconciliation:
   kubectl apply --server-side --field-manager kubectl --force-conflicts -f apps/flux-system/flux-operator/app/fluxinstance.yaml
 
-# Seed OpenBao from pass. Safe to re-run: existing KV paths are skipped.
+# Seed OpenBao from pass.
 openbao-seed:
   #!/usr/bin/env bash
   set -euo pipefail
@@ -70,4 +70,4 @@ openbao-seed:
     exit 1
   fi
 
-  fnox exec -- bash ./scripts/openbao-seed.sh
+  fnox exec -- bash ./scripts/openbao-bootstrap-seed.sh
