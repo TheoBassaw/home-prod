@@ -5,3 +5,4 @@ kind: Kustomization
 namespace: openbao-system
 resources:
   - ./cluster.yaml
+  - ./pushsecret.yaml
