@@ -8,6 +8,8 @@ parameters:
   linstor.csi.linbit.com/allowRemoteVolumeAccess: "false"
   linstor.csi.linbit.com/placementCount: "1"
   linstor.csi.linbit.com/storagePool: vg-pool
+  linstor.csi.linbit.com/layerList: "drbd luks storage"
+  linstor.csi.linbit.com/encryption: "true"
 provisioner: linstor.csi.linbit.com
 volumeBindingMode: WaitForFirstConsumer
 ---
@@ -20,5 +22,7 @@ parameters:
   linstor.csi.linbit.com/allowRemoteVolumeAccess: "false"
   linstor.csi.linbit.com/placementCount: "2"
   linstor.csi.linbit.com/storagePool: vg-pool
+  linstor.csi.linbit.com/layerList: "drbd luks storage"
+  linstor.csi.linbit.com/encryption: "true"
 provisioner: linstor.csi.linbit.com
 volumeBindingMode: WaitForFirstConsumer

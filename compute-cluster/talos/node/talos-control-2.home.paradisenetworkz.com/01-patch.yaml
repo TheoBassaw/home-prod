@@ -33,18 +33,13 @@ provisioning:
     match: disk.wwid == "nvme.1987-3230313032323531323032333233-5043496520535344-00000001"
   grow: true
   minSize: 500GB
-encryption:
-  provider: luks2
-  keys:
-    - slot: 0
-      tpm: {}
 ---
 apiVersion: v1alpha1
 kind: LVMVolumeGroupConfig
 name: vg-pool
 provisioning:
   volumeSelector:
-    match: '"/dev/disk/by-id/dm-name-luks2-r-piraeus-data-1" in disk.symlinks'
+    match: 'volume.partition_label == "r-piraeus-data-1"'
 ---
 apiVersion: v1alpha1
 kind: BGPInstanceConfig

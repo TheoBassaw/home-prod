@@ -48,7 +48,8 @@ Root `.justfile` delegates to `compute-cluster/mod.just`, which fans out to
   - Talos API access restricted to role `os:admin`, namespace `security-system`
 - `node/<host>/01-patch.yaml` (per node):
   - explicit install disk by WWID, MAC-pinned `eth0`, static hostname
-  - LVM `vg-pool` over a 1TB LUKS-encrypted `piraeus-data-1` volume
+  - LVM `vg-pool` over a plain `piraeus-data-1` volume; Piraeus applies LUKS
+    encryption per volume via the LINSTOR master passphrase
   - **host BGP** (two instances):
     - ASN `4200000002` (workload VRF) peering cluster ASN `4200000003`
     - ASN `4200000005` (fabric) peering upstream ASN `4200000000` with BFD,
@@ -98,9 +99,9 @@ Secrets into OpenBao.
   3 replicas, HTTPS on 443), k8s-gateway, trust-manager (root-ca bundle).
 - **storage-system**: CloudNative-PG Postgres 18 (3 instances, TLS-only, hourly
   barman backups to Backblaze B2), and `kopiur` for PVC backups.
-- **piraeus-system**: Piraeus / LINSTOR (DRBD protocol C + TLS, LVM `vg-pool`);
-  StorageClasses `piraeus-local` (1 replica), `piraeus-replicated`
-  (2 replicas), and `piraeus-replicated-rwx` (RWX, 2 replicas).
+- **piraeus-system**: Piraeus / LINSTOR (DRBD protocol C + TLS, LVM `vg-pool`,
+  LUKS encryption via master passphrase); StorageClasses `piraeus-local`
+  (1 replica) and `piraeus-replicated` (2 replicas).
 - **security-system**: Authentik (SSO, Postgres over TLS), External Secrets
   Operator, Tuppr (Talos upgrades).
 - **openbao-system**: OpenBao 2.7 (2 replicas, PostgreSQL storage, static
@@ -114,6 +115,9 @@ Secrets into OpenBao.
 ## Storage design
 - Critical data (documents, photos) lives on the compute cluster, backed by
   Piraeus: RWO volumes for single-consumer apps, use 2 replicas.
+- Piraeus volumes are encrypted at rest with LINSTOR's LUKS layer. The master
+  passphrase lives in `pass` and is injected by the bootstrap Secret; it is not
+  stored in OpenBao because Piraeus needs it before OpenBao is available.
 - TrueNAS provides bulk storage via SMB.
 - Backups: CloudNative-PG/barman and `kopiur` write to Backblaze B2.
 
