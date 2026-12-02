@@ -25,17 +25,35 @@ GitHub Actions, Kubernetes, Flux, and Terraform.
 │   └── kubernetes/
 │       ├── apps/           # workloads, one directory per app
 │       ├── ks/             # Flux entrypoints, one per namespace
-│       ├── secrets/        # envsubst Secret templates
+│       ├── secrets/        # bootstrap Secret templates (pass → OpenBao)
 │       └── components/     # reusable kustomize components
 └── docs/                   # design documents
 ```
 
 ## Secrets
 
-Secrets never live in git. `fnox` injects values from `pass` at apply time;
-Kubernetes Secret manifests are `${VAR}` templates rendered with `envsubst`.
+Secrets never live in git. `pass` is the bootstrap and break-glass source;
+OpenBao is the runtime secret store, and External Secrets Operator syncs values
+into Kubernetes. Only bootstrap values (Talos, OpenBao unseal/admin, OpenBao
+database backup credentials, Cloudflare seed) are rendered with `envsubst`.
+Workload secrets are seeded into OpenBao from `pass` by
+`just compute-cluster kubernetes openbao-seed`.
+
 Required `pass` entries are declared in the per-scope `fnox.toml` files
 (`compute-cluster/talos/`, `compute-cluster/kubernetes/`).
+
+Before the first bootstrap, create the OpenBao bootstrap entries:
+
+```sh
+openssl rand -base64 32 | tr -d '\n' |
+  pass insert -m home-prod/compute-cluster/kubernetes/openbao-system/OPENBAO_SEAL_KEY
+openssl rand -base64 24 | tr -d '\n' |
+  pass insert -m home-prod/compute-cluster/kubernetes/openbao-system/OPENBAO_ADMIN_PASSWORD
+```
+
+The existing `S3_ACCESS_KEY` and `S3_SECRET_KEY` entries are reused for the
+OpenBao database's own Backblaze backups. The rest of the workload secrets are
+seeded into OpenBao from `pass`.
 
 ## Bootstrap
 
@@ -44,14 +62,16 @@ mise install
 just bootstrap        # == just compute-cluster
 ```
 
-The bootstrap waits for the K8S API → CRDs → namespaces → secrets →
-Cilium → Flux → reconciliation. After that, Flux manages the cluster.
+The bootstrap waits for the K8S API → CRDs → namespaces → bootstrap secrets →
+Cilium → Flux → reconciliation → OpenBao seed. After that, Flux manages the
+cluster.
 
 Individual phases:
 
 ```sh
 just compute-cluster talos        # apply Talos configs, kubeconfig, talosconfig
-just compute-cluster kubernetes   # CRDs → namespaces → secrets → CNI → Flux
+just compute-cluster kubernetes   # CRDs → namespaces → secrets → CNI → Flux → seed
+just compute-cluster kubernetes openbao-seed  # idempotent; skips existing KV paths
 ```
 
 ## GitOps / CI

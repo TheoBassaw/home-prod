@@ -61,7 +61,7 @@ Dual-stack throughout: pods `fd00:10:30::/56` + `10.30.0.0/16`, services
 Directory roles:
 - `apps/` — workloads, one directory per app
 - `ks/` — one Flux `Kustomization` per namespace, pointing at `apps/<ns>`
-- `secrets/` — envsubst secret templates
+- `secrets/` — bootstrap Secret templates (pass → OpenBao)
 - `components/` — reusable kustomize components (e.g. `postgres`)
 
 Flux itself:
@@ -82,9 +82,10 @@ App pattern: each app directory contains `kustomization.yaml` +
 
 ## Bootstrap flow (`compute-cluster/kubernetes/mod.just`)
 `wait` (API up) → `crds` (`flate build hr --only-crds`) → `namespaces` →
-`secrets` (`fnox exec -- envsubst | kubectl apply`) → `cni` (Cilium + BGP) →
-`flux` (Flux Operator) → `reconciliation` (apply the FluxInstance). After this,
-Flux owns everything.
+`secrets` (bootstrap only: `fnox exec -- envsubst | kubectl apply`) → `cni`
+(Cilium + BGP) → `flux` (Flux Operator) → `reconciliation` (apply the
+FluxInstance) → `openbao-seed` (idempotent seed of workload secrets from
+`pass` into OpenBao). After this, Flux owns everything.
 
 ## Platform components by namespace
 - **kube-system**: Cilium (kube-proxy replacement, netkit datapath, BIG TCP,
@@ -95,11 +96,16 @@ Flux owns everything.
   self-signed root CA + `root-ca-clusterissuer`), Envoy Gateway (DualStack,
   3 replicas, HTTPS on 443), k8s-gateway, trust-manager (root-ca bundle).
 - **storage-system**: CloudNative-PG Postgres 18 (3 instances, TLS-only, hourly
-  barman backups to TrueNAS S3), and `kopiur` for PVC backups.
+  barman backups to Backblaze B2), and `kopiur` for PVC backups.
 - **piraeus-system**: Piraeus / LINSTOR (DRBD protocol C + TLS, LVM `vg-pool`);
   StorageClasses `piraeus-local` (1 replica), `piraeus-replicated`
   (2 replicas), and `piraeus-replicated-rwx` (RWX, 2 replicas).
-- **security-system**: Authentik (SSO, Postgres over TLS), Tuppr (Talos upgrades).
+- **security-system**: Authentik (SSO, Postgres over TLS), External Secrets
+  Operator, Tuppr (Talos upgrades).
+- **openbao-system**: OpenBao 2.7 (2 replicas, PostgreSQL storage, static
+  auto-unseal) and its dedicated CloudNative-PG Postgres cluster (3 instances,
+  TLS-only, Backblaze backups). ESO's `ClusterSecretStore/openbao` is defined
+  here; OpenBao UI is at `bao.paradisenetworkz.com`.
 - **observability-system**: VictoriaMetrics k8s stack, Grafana Operator
   (HA, Postgres backend, anonymous auth, route `grafana.paradisenetworkz.com`).
 - **flux-system**: Flux Operator + Tofu controller.
@@ -110,7 +116,7 @@ Flux owns everything.
   Both use 2 replicas.
 - TrueNAS provides bulk storage via S3 or NFS. S3 is preferred for bulk because
   a pod using an NFS mount crashes if the mount goes down.
-- Backups: CloudNative-PG/barman and `kopiur` write to TrueNAS S3.
+- Backups: CloudNative-PG/barman and `kopiur` write to Backblaze B2.
 
 ## Networking design
 - Host BGP (Talos) advertises pod CIDRs and LB VIPs to the fabric router
@@ -122,10 +128,19 @@ Flux owns everything.
   by cert-manager.
 
 ## Secrets design
-`fnox` + `pass` + `envsubst`. Per-scope `fnox.toml` files (`talos/`,
-`kubernetes/`) define the `pass` prefix and secret refs; Kubernetes Secrets are
-`${VAR}` templates rendered and applied during bootstrap. No plaintext secrets
-are stored in git.
+`pass` is the bootstrap and break-glass source; OpenBao is the runtime secret
+store. Only bootstrap values stay in `pass` and are rendered with `envsubst`:
+Talos secrets, the OpenBao static seal key, the OpenBao break-glass admin
+password, the OpenBao database S3 credentials, and the Cloudflare token used to
+seed cert-manager.
+
+Everything else is seeded into OpenBao's KV v2 engine by
+`just compute-cluster kubernetes openbao-seed` (idempotent: existing paths are
+skipped unless `OPENBAO_SEED_FORCE=true`). External Secrets Operator reads from
+OpenBao through `ClusterSecretStore/openbao` and materializes native Kubernetes
+Secrets. OpenBao itself uses PostgreSQL storage on a dedicated CNPG cluster;
+OpenBao creates the schema as the database owner. No plaintext secrets are
+stored in git.
 
 ## CI/CD
 Single workflow triggered on `main`: build a signed OCI artifact → Flux pulls
