@@ -1,0 +1,218 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: openbao
+  namespace: openbao-system
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: openbao
+  interval: 1h
+  values:
+    global:
+      enabled: true
+      tlsDisable: false
+    injector:
+      enabled: false
+    server:
+      updateStrategyType: RollingUpdate
+      podManagementPolicy: OrderedReady
+      configAnnotation: true
+      dataStorage:
+        enabled: false
+      ha:
+        enabled: true
+        replicas: 2
+        apiAddr: https://openbao-active.openbao-system.svc:8200
+        disruptionBudget:
+          enabled: true
+          maxUnavailable: 1
+        config: |
+          ui = true
+
+          listener "tcp" {
+            address         = "[::]:8200"
+            cluster_address = "[::]:8201"
+            tls_cert_file   = "/openbao/tls/tls.crt"
+            tls_key_file    = "/openbao/tls/tls.key"
+          }
+
+          storage "postgresql" {
+            connection_url      = "postgres://openbao@postgres-rw.openbao-system.svc:5432/openbao?sslmode=verify-full&sslcert=/openbao/pg/certs/tls.crt&sslkey=/openbao/pg/certs/tls.key&sslrootcert=/openbao/pg/ca/ca.crt"
+            ha_enabled          = "true"
+            max_connect_retries = 0
+          }
+
+          seal "static" {
+            current_key_id = "2026-12-01-1"
+            current_key    = "env://OPENBAO_SEAL_KEY"
+          }
+
+          service_registration "kubernetes" {}
+
+          audit "file" "stdout" {
+            options {
+              file_path = "stdout"
+            }
+          }
+
+          telemetry {
+            prometheus_retention_time = "30s"
+            disable_hostname          = true
+          }
+
+          initialize "mounts" {
+            request "kv" {
+              operation = "update"
+              path      = "sys/mounts/kv"
+              data = {
+                type = "kv"
+                options = {
+                  version = "2"
+                }
+              }
+            }
+          }
+
+          initialize "policies" {
+            request "eso-read" {
+              operation = "update"
+              path      = "sys/policies/acl/eso-read"
+              data = {
+                policy = <<-EOT
+                  path "kv/data/*" {
+                    capabilities = ["read"]
+                  }
+                  path "kv/metadata/*" {
+                    capabilities = ["read", "list"]
+                  }
+                EOT
+              }
+            }
+
+            request "break-glass" {
+              operation = "update"
+              path      = "sys/policies/acl/break-glass"
+              data = {
+                policy = <<-EOT
+                  path "*" {
+                    capabilities = ["create", "read", "update", "delete", "list", "sudo"]
+                  }
+                EOT
+              }
+            }
+          }
+
+          initialize "auth" {
+            request "kubernetes" {
+              operation = "update"
+              path      = "sys/auth/kubernetes"
+              data = {
+                type        = "kubernetes"
+                description = "Kubernetes service account authentication"
+              }
+            }
+
+            request "kubernetes-config" {
+              operation = "update"
+              path      = "auth/kubernetes/config"
+              data = {
+                kubernetes_host = "https://kubernetes.default.svc"
+              }
+            }
+
+            request "userpass" {
+              operation = "update"
+              path      = "sys/auth/userpass"
+              data = {
+                type        = "userpass"
+                description = "Break-glass username and password"
+              }
+            }
+          }
+
+          initialize "roles" {
+            request "external-secrets" {
+              operation = "update"
+              path      = "auth/kubernetes/role/external-secrets"
+              data = {
+                bound_service_account_names      = ["external-secrets"]
+                bound_service_account_namespaces = ["security-system"]
+                token_policies                   = ["eso-read"]
+                token_ttl                        = "1h"
+                token_max_ttl                    = "4h"
+              }
+            }
+          }
+
+          initialize "users" {
+            request "break-glass" {
+              operation = "update"
+              path      = "auth/userpass/users/break-glass"
+              data = {
+                password = {
+                  eval_type       = "string"
+                  eval_source     = "env"
+                  env_var         = "OPENBAO_ADMIN_PASSWORD"
+                  require_present = true
+                }
+                token_policies = ["break-glass"]
+                token_ttl      = "1h"
+                token_max_ttl  = "8h"
+              }
+            }
+          }
+      extraSecretEnvironmentVars:
+        - envName: OPENBAO_SEAL_KEY
+          secretName: openbao-seal
+          secretKey: OPENBAO_SEAL_KEY
+        - envName: OPENBAO_ADMIN_PASSWORD
+          secretName: openbao-admin-credentials
+          secretKey: OPENBAO_ADMIN_PASSWORD
+      volumes:
+        - name: openbao-tls
+          secret:
+            secretName: openbao-tls
+            defaultMode: 0440
+        - name: pg-client-cert
+          secret:
+            secretName: openbao-client-cert
+            defaultMode: 0440
+        - name: pg-server-ca
+          secret:
+            secretName: postgres-ca
+            defaultMode: 0444
+      volumeMounts:
+        - name: openbao-tls
+          mountPath: /openbao/tls
+          readOnly: true
+        - name: pg-client-cert
+          mountPath: /openbao/pg/certs
+          readOnly: true
+        - name: pg-server-ca
+          mountPath: /openbao/pg/ca
+          readOnly: true
+      statefulSet:
+        annotations:
+          secret.reloader.stakater.com/reload: openbao-client-cert,openbao-tls
+        securityContext:
+          pod:
+            runAsNonRoot: true
+            runAsGroup: 1000
+            runAsUser: 100
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          container:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi

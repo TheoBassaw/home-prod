@@ -1,0 +1,29 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: openbao-tls
+  namespace: openbao-system
+spec:
+  secretName: openbao-tls
+  duration: 8760h
+  renewBefore: 720h
+  issuerRef:
+    kind: ClusterIssuer
+    name: root-ca-clusterissuer
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  dnsNames:
+    - openbao
+    - openbao.openbao-system.svc
+    - openbao-active
+    - openbao-active.openbao-system.svc
+    - openbao-internal
+    - openbao-internal.openbao-system.svc
+    - "*.openbao-internal"
+    - "*.openbao-internal.openbao-system.svc"
+    - localhost
+  ipAddresses:
+    - 127.0.0.1
+    - "::1"

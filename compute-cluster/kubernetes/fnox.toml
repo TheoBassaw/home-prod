@@ -13,5 +13,7 @@ MIKROTIK_PASSWORD                 = { provider = "pass", value = "network-system
 GF_SECURITY_ADMIN_USER            = { provider = "pass", value = "observability-system/GF_SECURITY_ADMIN_USER" }
 GF_SECURITY_ADMIN_PASSWORD        = { provider = "pass", value = "observability-system/GF_SECURITY_ADMIN_PASSWORD" }
 KOPIA_PASSWORD                    = { provider = "pass", value = "storage-system/KOPIA_PASSWORD" }
+OPENBAO_ADMIN_PASSWORD            = { provider = "pass", value = "openbao-system/OPENBAO_ADMIN_PASSWORD" }
+OPENBAO_SEAL_KEY                  = { provider = "pass", value = "openbao-system/OPENBAO_SEAL_KEY" }
 S3_ACCESS_KEY                     = { provider = "pass", value = "shared-secrets/S3_ACCESS_KEY" }
 S3_SECRET_KEY                     = { provider = "pass", value = "shared-secrets/S3_SECRET_KEY" }
