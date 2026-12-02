@@ -37,17 +37,21 @@ OpenBao is the runtime secret store, and External Secrets Operator syncs values
 into Kubernetes.
 
 The bootstrap/bridge values kept in `pass` are: Talos secrets, the OpenBao seal
-key and break-glass admin, the OpenBao database S3 credentials, Cloudflare, and
-Mikrotik. The OpenBao-specific bootstrap Secrets live in `bootstrap-secrets/`.
+key and break-glass admin, the OpenBao database S3 credentials, Cloudflare,
+Mikrotik, and the LINSTOR master passphrase. The bootstrap Secrets live in
+`bootstrap-secrets/`.
 
-Cloudflare, Mikrotik, and the OpenBao database S3 credentials are applied
-directly as bootstrap Secrets from `pass` by
+Cloudflare, Mikrotik, the LINSTOR master passphrase, and the OpenBao database S3
+credentials are applied directly as bootstrap Secrets from `pass` by
 `just compute-cluster kubernetes bootstrap-secrets`. Cloudflare and Mikrotik are
 consumed directly by cert-manager and external-dns; PushSecrets mirror
 Cloudflare, Mikrotik, and S3 into OpenBao. OpenBao is authoritative for the
 remaining workload secrets; its PostgreSQL database is backed up by
 CloudNative-PG/Barman. The Kopia password remains in `pass` as an out-of-band
 break-glass copy even though OpenBao is the runtime source.
+
+The LINSTOR passphrase is intentionally not mirrored into OpenBao: Piraeus needs
+it before OpenBao is available during a rebuild.
 
 Required `pass` entries are declared in the per-scope `fnox.toml` files
 (`compute-cluster/talos/`, `compute-cluster/kubernetes/`).
@@ -59,6 +63,13 @@ openssl rand -base64 32 | tr -d '\n' |
   pass insert -m home-prod/compute-cluster/kubernetes/openbao-system/OPENBAO_SEAL_KEY
 openssl rand -base64 24 | tr -d '\n' |
   pass insert -m home-prod/compute-cluster/kubernetes/openbao-system/OPENBAO_ADMIN_PASSWORD
+```
+
+Also create the LINSTOR master passphrase:
+
+```sh
+openssl rand -base64 48 | tr -d '\n' |
+  pass insert -m home-prod/compute-cluster/kubernetes/piraeus-system/LINSTOR_MASTER_PASSPHRASE
 ```
 
 The existing `S3_ACCESS_KEY` and `S3_SECRET_KEY` entries are reused for the

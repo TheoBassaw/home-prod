@@ -130,8 +130,8 @@ Secrets into OpenBao.
 `pass` is the bootstrap and break-glass source; OpenBao is the runtime secret
 store. The bootstrap/bridge values kept in `pass` are Talos secrets, the OpenBao
 static seal key, the OpenBao break-glass admin password, the OpenBao database S3
-credentials, Cloudflare, and Mikrotik. The OpenBao-specific bootstrap Secrets
-live in `bootstrap-secrets/`.
+credentials, Cloudflare, Mikrotik, and the LINSTOR master passphrase. The
+OpenBao-specific bootstrap Secrets live in `bootstrap-secrets/`.
 
 Cloudflare, Mikrotik, and the OpenBao database S3 credentials are applied
 directly as bootstrap Secrets from `pass` by
