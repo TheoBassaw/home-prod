@@ -164,6 +164,8 @@ spec:
               }
             }
           }
+      extraEnvironmentVars:
+        BAO_CACERT: /openbao/tls/ca.crt
       extraSecretEnvironmentVars:
         - envName: OPENBAO_SEAL_KEY
           secretName: openbao-seal
