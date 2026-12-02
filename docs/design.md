@@ -85,8 +85,8 @@ App pattern: each app directory contains `kustomization.yaml` +
 `wait` (API up) → `crds` (`flate build hr --only-crds`) → `namespaces` →
 `bootstrap-secrets` (`fnox exec -- envsubst | kubectl apply`) → `cni`
 (Cilium + BGP) → `flux` (Flux Operator) → `reconciliation` (apply the
-FluxInstance) → `openbao-seed` (idempotent seed of the bridge secrets from
-`pass` into OpenBao). After this, Flux owns everything.
+FluxInstance). After this, Flux owns everything; PushSecrets mirror the bridge
+Secrets into OpenBao.
 
 ## Platform components by namespace
 - **kube-system**: Cilium (kube-proxy replacement, netkit datapath, BIG TCP,
@@ -133,12 +133,14 @@ static seal key, the OpenBao break-glass admin password, the OpenBao database S3
 credentials, Cloudflare, and Mikrotik. The OpenBao-specific bootstrap Secrets
 live in `bootstrap-secrets/`.
 
-A small set of bridge secrets (S3, Cloudflare, and Mikrotik) is seeded into
-OpenBao's KV v2 engine by `just compute-cluster kubernetes openbao-seed`
-(idempotent: existing paths are skipped unless `OPENBAO_SEED_FORCE=true`).
-OpenBao is authoritative for the remaining workload secrets; the Kopia password
-is retained in `pass` as an out-of-band break-glass copy even though OpenBao is
-the runtime source. External Secrets Operator reads from OpenBao through
+Cloudflare, Mikrotik, and the OpenBao database S3 credentials are applied
+directly as bootstrap Secrets from `pass` by
+`just compute-cluster kubernetes bootstrap-secrets`. Cloudflare and Mikrotik are
+consumed directly by cert-manager and external-dns; PushSecrets mirror
+Cloudflare, Mikrotik, and S3 into OpenBao. OpenBao is authoritative for the
+remaining workload secrets; the Kopia password is retained in `pass` as an
+out-of-band break-glass copy even though OpenBao is the runtime source.
+External Secrets Operator reads from OpenBao through
 `ClusterSecretStore/openbao` and materializes native Kubernetes Secrets. OpenBao
 itself uses PostgreSQL storage on a dedicated CNPG cluster; OpenBao creates the
 schema as the database owner, and CNPG/Barman backs up that database. No

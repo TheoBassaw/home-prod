@@ -11,6 +11,9 @@ spec:
   disableDefaultAdminSecret: true
   disableDefaultSecurityContext: All
   deployment:
+    metadata:
+      annotations:
+        secret.reloader.stakater.com/reload: grafana-admin-password-secret,grafana-client-cert,postgres-ca
     spec:
       strategy:
         type: Recreate

@@ -5,6 +5,9 @@ metadata:
   name: kopiur
   namespace: storage-system
 spec:
+  dependsOn:
+    - name: openbao
+      namespace: openbao-system
   interval: 1h
   retryInterval: 1m
   path: ./compute-cluster/kubernetes/apps/storage-system/kopiur/app

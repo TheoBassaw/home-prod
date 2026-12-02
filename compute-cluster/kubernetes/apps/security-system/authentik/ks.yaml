@@ -8,6 +8,8 @@ spec:
   dependsOn:
     - name: postgres
       namespace: security-system
+    - name: openbao
+      namespace: openbao-system
   components:
     - ../../../../components/postgres/db
   postBuild:

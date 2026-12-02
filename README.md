@@ -40,12 +40,14 @@ The bootstrap/bridge values kept in `pass` are: Talos secrets, the OpenBao seal
 key and break-glass admin, the OpenBao database S3 credentials, Cloudflare, and
 Mikrotik. The OpenBao-specific bootstrap Secrets live in `bootstrap-secrets/`.
 
-A small set of bridge secrets is seeded into OpenBao from `pass` by
-`just compute-cluster kubernetes openbao-seed`: S3, Cloudflare, and Mikrotik.
-OpenBao is authoritative for the remaining workload secrets; its PostgreSQL
-database is backed up by CloudNative-PG/Barman. The Kopia password remains in
-`pass` as an out-of-band break-glass copy even though OpenBao is the runtime
-source.
+Cloudflare, Mikrotik, and the OpenBao database S3 credentials are applied
+directly as bootstrap Secrets from `pass` by
+`just compute-cluster kubernetes bootstrap-secrets`. Cloudflare and Mikrotik are
+consumed directly by cert-manager and external-dns; PushSecrets mirror
+Cloudflare, Mikrotik, and S3 into OpenBao. OpenBao is authoritative for the
+remaining workload secrets; its PostgreSQL database is backed up by
+CloudNative-PG/Barman. The Kopia password remains in `pass` as an out-of-band
+break-glass copy even though OpenBao is the runtime source.
 
 Required `pass` entries are declared in the per-scope `fnox.toml` files
 (`compute-cluster/talos/`, `compute-cluster/kubernetes/`).
@@ -60,8 +62,9 @@ openssl rand -base64 24 | tr -d '\n' |
 ```
 
 The existing `S3_ACCESS_KEY` and `S3_SECRET_KEY` entries are reused for the
-OpenBao database's own Backblaze backups. The seed step writes only the bridge
-secrets; OpenBao is authoritative for the rest of the workload secrets.
+OpenBao database's own Backblaze backups. The bootstrap Secrets are the source;
+PushSecrets mirror the bridge values into OpenBao, which remains authoritative
+for the rest of the workload secrets.
 
 ## Bootstrap
 
@@ -71,15 +74,14 @@ just bootstrap        # == just compute-cluster
 ```
 
 The bootstrap waits for the K8S API → CRDs → namespaces → bootstrap secrets →
-Cilium → Flux → reconciliation → OpenBao seed. After that, Flux manages the
-cluster.
+Cilium → Flux → reconciliation. After that, Flux manages the cluster and
+PushSecrets mirror the bridge Secrets into OpenBao.
 
 Individual phases:
 
 ```sh
 just compute-cluster talos        # apply Talos configs, kubeconfig, talosconfig
-just compute-cluster kubernetes   # CRDs → namespaces → bootstrap-secrets → CNI → Flux → seed
-just compute-cluster kubernetes openbao-seed  # idempotent; skips existing KV paths
+just compute-cluster kubernetes   # CRDs → namespaces → bootstrap-secrets → CNI → Flux
 ```
 
 ## GitOps / CI

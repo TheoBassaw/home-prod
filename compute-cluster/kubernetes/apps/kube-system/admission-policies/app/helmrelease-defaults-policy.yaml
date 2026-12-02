@@ -24,7 +24,12 @@ spec:
           Object{
             spec: Object.spec{
               install: Object.spec.install{
-                crds: "CreateReplace"
+                crds: "CreateReplace",
+                timeout: "10m",
+                remediation: Object.spec.install.remediation{
+                  remediateLastFailure: true,
+                  retries: 2
+                }
               },
               rollback: Object.spec.rollback{
                 cleanupOnFail: true

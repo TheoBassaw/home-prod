@@ -62,5 +62,5 @@ spec:
       - CNAME
     serviceMonitor:
       enabled: true
-    podAnnotations:
+    deploymentAnnotations:
       secret.reloader.stakater.com/reload: mikrotik-credentials
