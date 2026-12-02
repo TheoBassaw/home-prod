@@ -113,10 +113,8 @@ FluxInstance) → `openbao-seed` (idempotent seed of the bridge secrets from
 
 ## Storage design
 - Critical data (documents, photos) lives on the compute cluster, backed by
-  Piraeus: RWO volumes for single-consumer apps, RWX volumes for shared data.
-  Both use 2 replicas.
-- TrueNAS provides bulk storage via S3 or NFS. S3 is preferred for bulk because
-  a pod using an NFS mount crashes if the mount goes down.
+  Piraeus: RWO volumes for single-consumer apps, use 2 replicas.
+- TrueNAS provides bulk storage via SMB.
 - Backups: CloudNative-PG/barman and `kopiur` write to Backblaze B2.
 
 ## Networking design

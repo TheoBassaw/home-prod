@@ -7,7 +7,7 @@ declaratively and everything above the OS is reconciled by Flux.
 
 - **compute-cluster** — the Kubernetes cluster (workload and infrastructure
   apps), and host of critical-data storage (Piraeus RWX/RWO volumes).
-- **storage** (TrueNAS) — bulk data, served over S3 or NFS (S3 preferred).
+- **storage** (TrueNAS) — bulk data, served over SMB
 
 ## Tooling
 
