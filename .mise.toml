@@ -8,7 +8,7 @@ t = "talosctl"
 
 [tools]
 fnox                           = "1.34.1"
-just                           = "1.51.0"
+just                           = "1.59.0"
 kubectl                        = "1.36.1"
 talosctl                       = "1.14.0"
 uv                             = "latest"
