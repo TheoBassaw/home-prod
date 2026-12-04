@@ -1,0 +1,37 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "github>home-operations/renovate-presets#12.0.0",
+    "github>home-operations/renovate-presets//apps/cnpg.json5#12.0.0",
+    "github>home-operations/renovate-presets//apps/grafanaDashboards.json5#12.0.0",
+    "github>home-operations/renovate-presets//apps/talosFactory.json5#12.0.0",
+    ":automergePr",
+  ],
+  rebaseWhen: "conflicted",
+  platformAutomerge: false,
+  packageRules: [
+    {
+      description: "Automerge Grafana dashboard revisions",
+      matchDatasources: ["custom.grafana-dashboards"],
+      automerge: true,
+      automergeType: "pr",
+      ignoreTests: false,
+    },
+    {
+      description: "Automerge Home Operations Renovate preset updates",
+      matchManagers: ["renovate-config"],
+      matchPackageNames: ["home-operations/renovate-presets"],
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: true,
+      automergeType: "pr",
+      ignoreTests: false,
+    },
+    {
+      description: "Keep CNPG PostgreSQL on its current major",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+  ],
+}
