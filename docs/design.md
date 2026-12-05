@@ -132,23 +132,24 @@ Secrets into OpenBao.
 
 ## Secrets design
 `pass` is the bootstrap and break-glass source; OpenBao is the runtime secret
-store. The bootstrap/bridge values kept in `pass` are Talos secrets, the OpenBao
-static seal key, the OpenBao break-glass admin password, the OpenBao database S3
-credentials, Cloudflare, Mikrotik, and the LINSTOR master passphrase. The
-OpenBao-specific bootstrap Secrets live in `bootstrap-secrets/`.
+store. The bootstrap values kept in `pass` are Talos secrets, the OpenBao static
+seal key, the OpenBao break-glass admin password, the OpenBao database S3
+credentials, and the LINSTOR master passphrase. The bootstrap Secrets live in
+`bootstrap-secrets/`.
 
-Cloudflare, Mikrotik, and the OpenBao database S3 credentials are applied
+The LINSTOR passphrase and the OpenBao database S3 credentials are applied
 directly as bootstrap Secrets from `pass` by
-`just compute-cluster kubernetes bootstrap-secrets`. Cloudflare and Mikrotik are
-consumed directly by cert-manager and external-dns; PushSecrets mirror
-Cloudflare, Mikrotik, and S3 into OpenBao. OpenBao is authoritative for the
-remaining workload secrets; the Kopia password is retained in `pass` as an
-out-of-band break-glass copy even though OpenBao is the runtime source.
-External Secrets Operator reads from OpenBao through
-`ClusterSecretStore/openbao` and materializes native Kubernetes Secrets. OpenBao
-itself uses PostgreSQL storage on a dedicated CNPG cluster; OpenBao creates the
-schema as the database owner, and CNPG/Barman backs up that database. No
-plaintext secrets are stored in git.
+`just compute-cluster kubernetes bootstrap-secrets`. S3 is also mirrored into
+OpenBao by a PushSecret; LINSTOR is intentionally not mirrored because Piraeus
+needs it before OpenBao exists. Cloudflare and Mikrotik are OpenBao-only: enter
+them manually via the OpenBao port-forward on a fresh cluster, then use the
+public UI after cert-manager has the Cloudflare token. OpenBao is authoritative
+for the remaining workload secrets; the Kopia password is retained in `pass` as
+an out-of-band break-glass copy. External Secrets Operator reads from OpenBao
+through `ClusterSecretStore/openbao` and materializes native Kubernetes
+Secrets. OpenBao itself uses PostgreSQL storage on a dedicated CNPG cluster;
+OpenBao creates the schema as the database owner, and CNPG/Barman backs up that
+database. No plaintext secrets are stored in git.
 
 ## CI/CD
 Single workflow triggered on `main`: build a signed OCI artifact → Flux pulls

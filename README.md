@@ -36,22 +36,24 @@ Secrets never live in git. `pass` is the bootstrap and break-glass source;
 OpenBao is the runtime secret store, and External Secrets Operator syncs values
 into Kubernetes.
 
-The bootstrap/bridge values kept in `pass` are: Talos secrets, the OpenBao seal
-key and break-glass admin, the OpenBao database S3 credentials, Cloudflare,
-Mikrotik, and the LINSTOR master passphrase. The bootstrap Secrets live in
-`bootstrap-secrets/`.
+The bootstrap values kept in `pass` are: Talos secrets, the OpenBao seal key
+and break-glass admin, the OpenBao database S3 credentials, and the LINSTOR
+master passphrase. The bootstrap Secrets live in `bootstrap-secrets/`.
 
-Cloudflare, Mikrotik, the LINSTOR master passphrase, and the OpenBao database S3
-credentials are applied directly as bootstrap Secrets from `pass` by
-`just compute-cluster kubernetes bootstrap-secrets`. Cloudflare and Mikrotik are
-consumed directly by cert-manager and external-dns; PushSecrets mirror
-Cloudflare, Mikrotik, and S3 into OpenBao. OpenBao is authoritative for the
-remaining workload secrets; its PostgreSQL database is backed up by
-CloudNative-PG/Barman. The Kopia password remains in `pass` as an out-of-band
-break-glass copy even though OpenBao is the runtime source.
+The LINSTOR master passphrase and the OpenBao database S3 credentials are
+applied directly as bootstrap Secrets from `pass` by
+`just compute-cluster kubernetes bootstrap-secrets`. S3 is also mirrored into
+OpenBao by a PushSecret. The LINSTOR passphrase is intentionally not mirrored:
+Piraeus needs it before OpenBao is available during a rebuild.
 
-The LINSTOR passphrase is intentionally not mirrored into OpenBao: Piraeus needs
-it before OpenBao is available during a rebuild.
+Cloudflare and Mikrotik are **OpenBao-only**. They are not in `pass` and have
+no bootstrap Secret. Enter them manually through OpenBao’s port-forward on a
+fresh cluster; see below. Once Cloudflare is in OpenBao, ESO syncs it to
+cert-manager, the wildcard certificate is issued, and the public OpenBao UI
+becomes reachable. Use the public UI for later rotations. OpenBao is
+authoritative for all remaining workload secrets; its PostgreSQL database is
+backed up by CloudNative-PG/Barman. The Kopia password remains in `pass` as an
+out-of-band break-glass copy.
 
 Required `pass` entries are declared in the per-scope `fnox.toml` files
 (`compute-cluster/talos/`, `compute-cluster/kubernetes/`).
@@ -73,9 +75,30 @@ openssl rand -base64 48 | tr -d '\n' |
 ```
 
 The existing `S3_ACCESS_KEY` and `S3_SECRET_KEY` entries are reused for the
-OpenBao database's own Backblaze backups. The bootstrap Secrets are the source;
-PushSecrets mirror the bridge values into OpenBao, which remains authoritative
-for the rest of the workload secrets.
+OpenBao database's own Backblaze backups and are mirrored into OpenBao by the
+S3 PushSecret.
+
+### Manual OpenBao inputs
+
+On a fresh cluster, enter Cloudflare and Mikrotik before the public UI exists:
+
+```sh
+kubectl -n openbao-system port-forward svc/openbao-active 8200:8200
+```
+
+Open `https://127.0.0.1:8200/ui/` and log in as `break-glass`, then create:
+
+- `kv/network-system/cloudflare-api-token` with key `api-token`
+- `kv/network-system/mikrotik-credentials` with `MIKROTIK_USERNAME` and
+  `MIKROTIK_PASSWORD`
+
+Enter Cloudflare first. Once ESO syncs it to cert-manager, the wildcard
+certificate is issued and `bao.paradisenetworkz.com` becomes publicly
+reachable. After that, use the public UI for rotations.
+
+The OpenBao PostgreSQL backup includes these values, so a restore avoids the
+manual step. If OpenBao is lost without a usable backup, they must be re-entered
+manually.
 
 ## Bootstrap
 
@@ -85,8 +108,8 @@ just bootstrap        # == just compute-cluster
 ```
 
 The bootstrap waits for the K8S API → CRDs → namespaces → bootstrap secrets →
-Cilium → Flux → reconciliation. After that, Flux manages the cluster and
-PushSecrets mirror the bridge Secrets into OpenBao.
+Cilium → Flux → reconciliation. After that, Flux manages the cluster and the
+S3 PushSecret mirrors its bootstrap Secret into OpenBao.
 
 Individual phases:
 
