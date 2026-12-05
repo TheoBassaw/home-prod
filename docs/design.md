@@ -86,8 +86,8 @@ App pattern: each app directory contains `kustomization.yaml` +
 `wait` (API up) → `crds` (`flate build hr --only-crds`) → `namespaces` →
 `bootstrap-secrets` (`fnox exec -- envsubst | kubectl apply`) → `cni`
 (Cilium + BGP) → `flux` (Flux Operator) → `reconciliation` (apply the
-FluxInstance). After this, Flux owns everything; PushSecrets mirror the bridge
-Secrets into OpenBao.
+FluxInstance). After this, Flux owns everything; the S3 PushSecret mirrors its
+bootstrap Secret into OpenBao.
 
 ## Platform components by namespace
 - **kube-system**: Cilium (kube-proxy replacement, netkit datapath, BIG TCP,
