@@ -1,6 +1,8 @@
 clusterName: home-k8s
 clusterEndpoint: https://k8s-api.home.paradisenetworkz.com:6443
+# renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
 kubernetesVersion: 1.37.3
+# renovate: datasource=custom.talos-factory depName=siderolabs/talos
 talosVersion: v1.14.7
 schematicId: "@schematic.yaml"
 secureboot: true
