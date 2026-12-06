@@ -8,7 +8,6 @@
     ":automergePr",
   ],
   rebaseWhen: "conflicted",
-  platformAutomerge: false,
   packageRules: [
     {
       description: "Automerge Grafana dashboard revisions",
