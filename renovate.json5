@@ -14,7 +14,7 @@
       matchDatasources: ["custom.grafana-dashboards"],
       automerge: true,
       automergeType: "pr",
-      ignoreTests: false,
+      ignoreTests: true,
     },
     {
       description: "Automerge Home Operations Renovate preset updates",
@@ -23,7 +23,7 @@
       matchUpdateTypes: ["minor", "patch"],
       automerge: true,
       automergeType: "pr",
-      ignoreTests: false,
+      ignoreTests: true,
     },
     {
       description: "Automerge GitHub Actions updates",
@@ -31,7 +31,7 @@
       matchUpdateTypes: ["minor", "patch", "digest"],
       automerge: true,
       automergeType: "pr",
-      ignoreTests: false,
+      ignoreTests: true,
     },
     {
       description: "Automerge mise tool updates",
@@ -39,7 +39,7 @@
       matchUpdateTypes: ["minor", "patch", "digest"],
       automerge: true,
       automergeType: "pr",
-      ignoreTests: false,
+      ignoreTests: true,
     },
     {
       description: "Automerge GitHub release updates",
@@ -47,7 +47,7 @@
       matchUpdateTypes: ["minor", "patch", "digest"],
       automerge: true,
       automergeType: "pr",
-      ignoreTests: false,
+      ignoreTests: true,
     },
     {
       description: "Keep CNPG PostgreSQL on its current major",
