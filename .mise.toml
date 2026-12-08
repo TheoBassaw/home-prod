@@ -6,15 +6,62 @@ TALOSCONFIG = "{{config_root}}/talosconfig"
 k = "kubectl"
 t = "talosctl"
 
+[tasks.talos-bootstrap]
+description = "Bootstrap talos linux nodes"
+run         = [
+  { task = "talos-apply"},
+  { tasks = ["talosconfig", "kubeconfig"] }
+]
+
+[tasks.talos-apply]
+description = "Apply talos linux configs"
+run         = "fnox exec -- topf apply --topfconfig=talos/topf.yaml --confirm=false --auto-bootstrap=true --allow-not-ready=true --submit-to-factory"
+
+[tasks.reset-nodes]
+description = "Reset talos linux nodes"
+run         = "fnox exec -- topf reset --topfconfig=talos/topf.yaml --full=false --wait-for-maintenance=true --graceful=false"
+
+[tasks.talosconfig]
+description = "Create talosconfig"
+run         = "fnox exec -- topf talosconfig --topfconfig=talos/topf.yaml > $TALOSCONFIG"
+
+[tasks.kubeconfig]
+description = "Create kubeconfig"
+run         = "fnox exec -- topf kubeconfig --topfconfig=talos/topf.yaml --validity=8760h > $KUBECONFIG"
+
+[tasks.wait]
+description = "Wait for k8s api to be ready"
+run         = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+until kubectl wait node --all --for=condition=Ready=False --timeout=10s 2>/dev/null \
+  || kubectl wait node --all --for=condition=Ready=True --timeout=10s 2>/dev/null; do \
+    echo "API server not yet reachable, retrying in 5 seconds..."; \
+    sleep 5; \
+done
+'''
+
+[tasks.crds]
+description = "Apply k8s crds"
+run         = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+for dir in kubernetes/apps/*/; do
+  flate build hr --path $dir --only-kinds CustomResourceDefinition \
+    | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -
+done
+'''
+
+
 [tools]
 fnox                           = "1.52.0"
 just                           = "1.59.0"
+krew                           = "latest"
 kubectl                        = "1.37.3"
 talosctl                       = "1.14.7"
-uv                             = "latest"
 vals                           = "0.53.0"
-yq                             = "4.54.3"
 "aqua:postfinance/topf"        = "0.6.2"
 "cargo:sofka"                  = "0.42.2"
-"github:home-operations/flate" = "0.8.2"
-krew = "latest"
+"github:home-operations/flate" = "0.7.0"

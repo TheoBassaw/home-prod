@@ -1,0 +1,15 @@
+clusterName: home-prod
+clusterEndpoint: https://hp-k8s-api.paradisenetworkz.com:6443
+# renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
+kubernetesVersion: 1.37.3
+# renovate: datasource=custom.talos-factory depName=siderolabs/talos
+talosVersion: v1.14.7
+schematicId: "@schematic.yaml"
+secureboot: true
+nodes:
+  - host: hp-cp-1.paradisenetworkz.com
+    role: control-plane
+  - host: hp-cp-2.paradisenetworkz.com
+    role: control-plane
+  - host: hp-cp-3.paradisenetworkz.com
+    role: control-plane

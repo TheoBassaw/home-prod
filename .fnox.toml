@@ -1,5 +1,24 @@
-default_provider = "pass"
+[providers.pass]
+type   = "password-store"
+prefix = "home-prod/"
 
-[providers.sync]
-type = "age"
-recipients = ["age1tag1qgat02wvzks56mqvhcgukgs0l9snvhh9tg4j7msms9j9qvxajg4lcqlcxyw"]
+[secrets]
+LINSTOR_MASTER_PASSPHRASE               = { provider = "pass", value = "LINSTOR_MASTER_PASSPHRASE" }
+OPENBAO_ADMIN_PASSWORD                  = { provider = "pass", value = "OPENBAO_ADMIN_PASSWORD" }
+OPENBAO_SEAL_KEY                        = { provider = "pass", value = "OPENBAO_SEAL_KEY" }
+S3_ACCESS_KEY                           = { provider = "pass", value = "S3_ACCESS_KEY" }
+S3_SECRET_KEY                           = { provider = "pass", value = "S3_SECRET_KEY" }
+TALOS_CERTS_ETCD_CRT                    = { provider = "pass", value = "TALOS_CERTS_ETCD_CRT" }
+TALOS_CERTS_ETCD_KEY                    = { provider = "pass", value = "TALOS_CERTS_ETCD_KEY" }
+TALOS_CERTS_K8S_CRT                     = { provider = "pass", value = "TALOS_CERTS_K8S_CRT" }
+TALOS_CERTS_K8S_KEY                     = { provider = "pass", value = "TALOS_CERTS_K8S_KEY" }
+TALOS_CERTS_K8SAGGREGATOR_CRT           = { provider = "pass", value = "TALOS_CERTS_K8SAGGREGATOR_CRT" }
+TALOS_CERTS_K8SAGGREGATOR_KEY           = { provider = "pass", value = "TALOS_CERTS_K8SAGGREGATOR_KEY" }
+TALOS_CERTS_K8SSERVICEACCOUNT_KEY       = { provider = "pass", value = "TALOS_CERTS_K8SSERVICEACCOUNT_KEY" }
+TALOS_CERTS_OS_CRT                      = { provider = "pass", value = "TALOS_CERTS_OS_CRT" }
+TALOS_CERTS_OS_KEY                      = { provider = "pass", value = "TALOS_CERTS_OS_KEY" }
+TALOS_CLUSTER_ID                        = { provider = "pass", value = "TALOS_CLUSTER_ID" }
+TALOS_CLUSTER_SECRET                    = { provider = "pass", value = "TALOS_CLUSTER_SECRET" }
+TALOS_SECRETS_BOOTSTRAPTOKEN            = { provider = "pass", value = "TALOS_SECRETS_BOOTSTRAPTOKEN" }
+TALOS_SECRETS_SECRETBOXENCRYPTIONSECRET = { provider = "pass", value = "TALOS_SECRETS_SECRETBOXENCRYPTIONSECRET" }
+TALOS_TRUSTDINFO_TOKEN                  = { provider = "pass", value = "TALOS_TRUSTDINFO_TOKEN" }

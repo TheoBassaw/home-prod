@@ -1,7 +1,8 @@
 set quiet := true
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
-mod compute-cluster "compute-cluster"
+mod kubernetes 'kubernetes'
+mod talos      'talos'
 
 [private]
 default:
@@ -9,5 +10,5 @@ default:
 
 # Bootstrap infrastructure
 bootstrap:
-  just compute-cluster talos
-  just compute-cluster kubernetes
+  just talos
+  just kubernetes
