@@ -19,7 +19,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Flux CLI
-        uses: fluxcd/flux2/action@2a9f4adcfb593eb9b2e04a2d21dfde59e3fc5663 # main
+        uses: fluxcd/flux2/action@a5f89e58fdd6ee4e803ab1694c96f7e5b9983a9f # main
       - name: Setup Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # main
         with:
