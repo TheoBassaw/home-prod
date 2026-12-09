@@ -9,7 +9,7 @@ t = "talosctl"
 [tools]
 fnox                           = "1.52.0"
 just                           = "1.59.0"
-kubectl                        = "1.37.3"
+kubectl                        = "1.37.4"
 talosctl                       = "1.14.7"
 uv                             = "latest"
 vals                           = "0.53.0"
