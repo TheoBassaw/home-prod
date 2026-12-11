@@ -59,7 +59,7 @@ done
 fnox                           = "1.52.0"
 just                           = "1.59.0"
 krew                           = "latest"
-kubectl                        = "1.37.3"
+kubectl                        = "1.37.4"
 talosctl                       = "1.14.7"
 vals                           = "0.53.0"
 "aqua:postfinance/topf"        = "0.6.2"
