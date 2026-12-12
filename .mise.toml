@@ -20,7 +20,7 @@ run         = [
   { task = "talos-bootstrap"},
   { task = "wait" },
   { tasks = ["crds", "namespaces"] },
-  { tasks = ["boostrap-secrets", "cni"] },
+  { tasks = ["bootstrap-secrets", "cni"] },
   { tasks = ["flux", "reconciliation"] }
 ]
 
