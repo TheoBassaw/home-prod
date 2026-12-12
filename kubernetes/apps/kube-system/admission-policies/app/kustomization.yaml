@@ -5,5 +5,7 @@ kind: Kustomization
 resources:
   - ./helmrelease-defaults-policy.yaml
   - ./helmrelease-defaults-binding.yaml
+  - ./kustomization-defaults-policy.yaml
+  - ./kustomization-defaults-binding.yaml
   - ./service-dualstack-policy.yaml
   - ./service-dualstack-binding.yaml
