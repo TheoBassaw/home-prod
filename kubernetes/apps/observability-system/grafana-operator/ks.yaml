@@ -16,7 +16,6 @@ spec:
     substitute:
       APP: grafana
   interval: 1h
-  retryInterval: 1m
   path: ./kubernetes/apps/observability-system/grafana-operator/app
   prune: true
   wait: true

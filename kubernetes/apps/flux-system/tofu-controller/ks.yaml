@@ -7,7 +7,6 @@ metadata:
 spec:
   interval: 1h
   path: ./kubernetes/apps/flux-system/tofu-controller/app
-  retryInterval: 1m
   prune: true
   sourceRef:
     kind: OCIRepository

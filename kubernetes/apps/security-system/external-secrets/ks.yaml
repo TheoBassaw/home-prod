@@ -6,7 +6,6 @@ metadata:
   namespace: security-system
 spec:
   interval: 1h
-  retryInterval: 1m
   path: ./kubernetes/apps/security-system/external-secrets/app
   prune: true
   wait: true

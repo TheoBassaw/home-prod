@@ -6,7 +6,6 @@ metadata:
   namespace: storage-system
 spec:
   interval: 1h
-  retryInterval: 1m
   path: ./kubernetes/apps/storage-system/cloudnative-pg/app
   prune: false
   wait: true

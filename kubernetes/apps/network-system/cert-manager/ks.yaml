@@ -6,7 +6,6 @@ metadata:
   namespace: network-system
 spec:
   interval: 1h
-  retryInterval: 1m
   path: ./kubernetes/apps/network-system/cert-manager/app
   prune: true
   wait: true

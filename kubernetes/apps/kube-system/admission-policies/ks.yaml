@@ -6,7 +6,6 @@ metadata:
   namespace: kube-system
 spec:
   interval: 1h
-  retryInterval: 1m
   path: ./kubernetes/apps/kube-system/admission-policies/app
   prune: true
   wait: true

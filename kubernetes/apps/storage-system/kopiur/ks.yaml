@@ -9,7 +9,6 @@ spec:
     - name: openbao
       namespace: openbao-system
   interval: 1h
-  retryInterval: 1m
   path: ./kubernetes/apps/storage-system/kopiur/app
   prune: false
   wait: true

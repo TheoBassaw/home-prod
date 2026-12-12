@@ -16,7 +16,6 @@ spec:
     substitute:
       APP: authentik
   interval: 1h
-  retryInterval: 1m
   path: ./kubernetes/apps/security-system/authentik/app
   prune: true
   wait: true
