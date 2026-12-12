@@ -1,10 +1,28 @@
 [env]
-KUBECONFIG  = "{{config_root}}/kubeconfig"
-TALOSCONFIG = "{{config_root}}/talosconfig"
+FLATE_PATH                 = "{{config_root}}/kubernetes/apps"
+KUBECONFIG                 = "{{config_root}}/kubeconfig"
+TALOSCONFIG                = "{{config_root}}/talosconfig"
+TOPFCONFIG                 = "{{config_root}}/talos/topf.yaml"
+TOPF_ALLOW_NOT_READY       = "true"
+TOPF_AUTO_BOOTSTRAP        = "true"
+TOPF_GRACEFUL              = "false"
+TOPF_SUBMIT_TO_FACTORY     = "true"
+TOPF_SYSTEM_LABELS_TO_WIPE = "STATE,EPHEMERAL"
+TOPF_WAIT_FOR_MAINTENANCE  = "true"
 
 [shell_alias]
 k = "kubectl"
 t = "talosctl"
+
+[tasks.bootstrap]
+description = "Bootstrap k8s cluster"
+run         = [
+  { task = "talos-bootstrap"},
+  { task = "wait" },
+  { tasks = ["crds", "namespaces"] },
+  { tasks = ["boostrap-secrets", "cni"] },
+  { tasks = ["flux", "reconciliation"] }
+]
 
 [tasks.talos-bootstrap]
 description = "Bootstrap talos linux nodes"
@@ -15,26 +33,23 @@ run         = [
 
 [tasks.talos-apply]
 description = "Apply talos linux configs"
-run         = "fnox exec -- topf apply --topfconfig=talos/topf.yaml --confirm=false --auto-bootstrap=true --allow-not-ready=true --submit-to-factory"
+run         = "fnox exec -- topf apply --confirm=false"
 
 [tasks.reset-nodes]
 description = "Reset talos linux nodes"
-run         = "fnox exec -- topf reset --topfconfig=talos/topf.yaml --full=false --wait-for-maintenance=true --graceful=false"
+run         = "fnox exec -- topf reset"
 
 [tasks.talosconfig]
 description = "Create talosconfig"
-run         = "fnox exec -- topf talosconfig --topfconfig=talos/topf.yaml > $TALOSCONFIG"
+run         = "fnox exec -- topf talosconfig > $TALOSCONFIG"
 
 [tasks.kubeconfig]
 description = "Create kubeconfig"
-run         = "fnox exec -- topf kubeconfig --topfconfig=talos/topf.yaml --validity=8760h > $KUBECONFIG"
+run         = "fnox exec -- topf kubeconfig --validity=8760h > $KUBECONFIG"
 
 [tasks.wait]
 description = "Wait for k8s api to be ready"
 run         = '''
-#!/usr/bin/env bash
-set -euo pipefail
-
 until kubectl wait node --all --for=condition=Ready=False --timeout=10s 2>/dev/null \
   || kubectl wait node --all --for=condition=Ready=True --timeout=10s 2>/dev/null; do \
     echo "API server not yet reachable, retrying in 5 seconds..."; \
@@ -44,24 +59,46 @@ done
 
 [tasks.crds]
 description = "Apply k8s crds"
-run         = '''
-#!/usr/bin/env bash
-set -euo pipefail
+run         = "flate build hr --only-kinds CustomResourceDefinition | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
 
-for dir in kubernetes/apps/*/; do
-  flate build hr --path $dir --only-kinds CustomResourceDefinition \
-    | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -
+[tasks.namespaces]
+description = "Apply k8s crds"
+run         = "flate build ks --only-kinds Namespace | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
+
+[tasks.bootstrap-secrets]
+description = "Apply boostrap secrets"
+run         = '''
+find ./bootstrap -type f | while read -r f; do \
+  fnox exec -- envsubst < "$f" | kubectl apply --server-side --field-manager kubectl --force-conflicts -f - ; \
 done
 '''
 
+[tasks.cni]
+description = "Apply cilium"
+run         = [
+  "flate build hr cilium --skip-kinds CustomResourceDefinition | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -",
+  "until kubectl apply -f kubernetes/apps/kube-system/cilium/app/cilium-bgp.yaml; do sleep 1; done"
+]
+
+[tasks.flux]
+description = "Apply flux operator"
+run         = "flate build hr flux-operator --skip-kinds CustomResourceDefinition | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
+
+[tasks.reconciliation]
+description = "Start flux reconciliation"
+run         = "kubectl apply --server-side --field-manager kubectl --force-conflicts -f kubernetes/apps/fluxinstance.yaml"
+
+[task_config]
+cascade = true
+shell = "bash -euo pipefail -c"
 
 [tools]
 fnox                           = "1.52.0"
 just                           = "1.59.0"
-krew                           = "latest"
+krew                           = "0.5.0"
 kubectl                        = "1.37.3"
 talosctl                       = "1.14.7"
 vals                           = "0.53.0"
 "aqua:postfinance/topf"        = "0.6.2"
 "cargo:sofka"                  = "0.42.2"
-"github:home-operations/flate" = "0.7.0"
+"github:home-operations/flate" = "0.8.2"
