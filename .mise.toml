@@ -5,9 +5,9 @@ TALOSCONFIG                = "{{config_root}}/talosconfig"
 TOPFCONFIG                 = "{{config_root}}/talos/topf.yaml"
 TOPF_ALLOW_NOT_READY       = "true"
 TOPF_AUTO_BOOTSTRAP        = "true"
+TOPF_FULL                  = "false"
 TOPF_GRACEFUL              = "false"
 TOPF_SUBMIT_TO_FACTORY     = "true"
-TOPF_SYSTEM_LABELS_TO_WIPE = "STATE,EPHEMERAL"
 TOPF_WAIT_FOR_MAINTENANCE  = "true"
 
 [shell_alias]
