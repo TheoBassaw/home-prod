@@ -76,13 +76,13 @@ done
 [tasks.cni]
 description = "Apply cilium"
 run         = [
-  "flate build hr cilium --skip-kinds CustomResourceDefinition | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -",
+  "flate build hr cilium | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -",
   "until kubectl apply -f kubernetes/apps/kube-system/cilium/app/cilium-bgp.yaml; do sleep 1; done"
 ]
 
 [tasks.flux]
 description = "Apply flux operator"
-run         = "flate build hr flux-operator --skip-kinds CustomResourceDefinition | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
+run         = "flate build hr flux-operator | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
 
 [tasks.reconciliation]
 description = "Start flux reconciliation"
