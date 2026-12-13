@@ -82,7 +82,7 @@ run         = [
 
 [tasks.flux]
 description = "Apply flux operator"
-run         = "flate build hr flux-operator | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
+run         = "flate build hr flux-operator --skip-kinds CustomResourceDefinition | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
 
 [tasks.reconciliation]
 description = "Start flux reconciliation"
