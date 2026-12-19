@@ -93,7 +93,7 @@ cascade = true
 shell = "bash -euo pipefail -c"
 
 [tools]
-fnox                           = "1.53.0"
+fnox                           = "1.54.0"
 just                           = "1.59.0"
 krew                           = "0.5.0"
 kubectl                        = "1.38.0"
