@@ -62,7 +62,7 @@ description = "Apply k8s crds"
 run         = "flate build hr --only-kinds CustomResourceDefinition | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
 
 [tasks.namespaces]
-description = "Apply k8s crds"
+description = "Apply k8s namespaces"
 run         = "flate build ks --only-kinds Namespace | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
 
 [tasks.bootstrap-secrets]
@@ -87,7 +87,14 @@ run         = '''
 
 [tasks.cni]
 description = "Apply cilium"
-run         = "flate build hr cilium | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
+run         = '''
+  flate build hr cilium | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -
+
+  until kubectl apply -f kubernetes/apps/kube-system/cilium/app/cilium-bgp.yaml 2>/dev/null; do \
+    echo "Waiting for Cilium BGP Control Plane"; \
+    sleep 5; \
+  done
+'''
 
 [tasks.flux]
 description = "Apply flux operator"
