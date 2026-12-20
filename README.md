@@ -50,7 +50,6 @@ server:
     - envName: OPENBAO_ADMIN_PASSWORD
       secretName: openbao-admin-credentials
       secretKey: OPENBAO_ADMIN_PASSWORD
-      optional: true
 ```
 
 Running this command is not needed on subsequent cluster bootstraps.
