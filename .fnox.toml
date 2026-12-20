@@ -3,7 +3,9 @@ type   = "password-store"
 prefix = "home-prod/"
 
 [secrets]
-LINSTOR_MASTER_PASSPHRASE               = { provider = "pass", value = "LINSTOR_MASTER_PASSPHRASE" }
+CLOUDFLARE_API_TOKEN                    = { provider = "pass", value = "CLOUDFLARE_API_TOKEN" }
+MIKROTIK_PASSWORD                       = { provider = "pass", value = "MIKROTIK_PASSWORD" }
+MIKROTIK_USERNAME                       = { provider = "pass", value = "MIKROTIK_USERNAME" }
 OPENBAO_ADMIN_PASSWORD                  = { provider = "pass", value = "OPENBAO_ADMIN_PASSWORD" }
 OPENBAO_SEAL_KEY                        = { provider = "pass", value = "OPENBAO_SEAL_KEY" }
 S3_ACCESS_KEY                           = { provider = "pass", value = "S3_ACCESS_KEY" }

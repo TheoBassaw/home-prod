@@ -14,7 +14,7 @@ TOPF_WAIT_FOR_MAINTENANCE  = "true"
 k = "kubectl"
 t = "talosctl"
 
-[tasks.bootstrap]
+[tasks.cluster-bootstrap]
 description = "Bootstrap k8s cluster"
 run         = [
   { task = "talos-bootstrap"},
@@ -66,19 +66,28 @@ description = "Apply k8s crds"
 run         = "flate build ks --only-kinds Namespace | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
 
 [tasks.bootstrap-secrets]
-description = "Apply boostrap secrets"
+description = "Apply bootstrap secrets"
 run         = '''
-find ./bootstrap -type f | while read -r f; do \
-  fnox exec -- envsubst < "$f" | kubectl apply --server-side --field-manager kubectl --force-conflicts -f - ; \
-done
+  fnox exec -- kubectl create secret generic s3-credentials -n openbao-system \
+    --from-literal=AWS_ACCESS_KEY_ID=${S3_ACCESS_KEY} --from-literal=AWS_SECRET_ACCESS_KEY=${S3_SECRET_KEY} \
+    --save-config --dry-run=client -o yaml | kubectl apply -f -
+
+  fnox exec -- kubectl create secret generic openbao-seal -n openbao-system \
+    --from-literal=OPENBAO_SEAL_KEY=${OPENBAO_SEAL_KEY} \
+    --save-config --dry-run=client -o yaml | kubectl apply -f -
+
+  fnox exec -- kubectl create secret generic cloudflare-api-token-secret -n network-system \
+    --from-literal=api-token=${CLOUDFLARE_API_TOKEN} \
+    --save-config --dry-run=client -o yaml | kubectl apply -f -
+
+  fnox exec -- kubectl create secret generic mikrotik-credentials -n network-system \
+    --from-literal=MIKROTIK_USERNAME=${MIKROTIK_USERNAME} --from-literal=MIKROTIK_PASSWORD=${MIKROTIK_PASSWORD} \
+    --save-config --dry-run=client -o yaml | kubectl apply -f -
 '''
 
 [tasks.cni]
 description = "Apply cilium"
-run         = [
-  "flate build hr cilium | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -",
-  "until kubectl apply -f kubernetes/apps/kube-system/cilium/app/cilium-bgp.yaml; do sleep 1; done"
-]
+run         = "flate build hr cilium | kubectl apply --server-side --field-manager kubectl --force-conflicts -f -"
 
 [tasks.flux]
 description = "Apply flux operator"

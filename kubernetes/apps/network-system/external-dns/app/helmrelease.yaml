@@ -28,10 +28,9 @@ spec:
           - name: MIKROTIK_DEFAULT_COMMENT
             value: Managed by ExternalDNS
           - name: MIKROTIK_BASEURL
-            valueFrom:
-              secretKeyRef:
-                name: mikrotik-credentials
-                key: MIKROTIK_BASEURL
+            value: https://10.20.0.1:443
+          - name: MIKROTIK_SKIP_TLS_VERIFY
+            value: true
           - name: MIKROTIK_USERNAME
             valueFrom:
               secretKeyRef:
@@ -42,11 +41,6 @@ spec:
               secretKeyRef:
                 name: mikrotik-credentials
                 key: MIKROTIK_PASSWORD
-          - name: MIKROTIK_SKIP_TLS_VERIFY
-            valueFrom:
-              secretKeyRef:
-                name: mikrotik-credentials
-                key: MIKROTIK_SKIP_TLS_VERIFY
     triggerLoopOnEvent: true
     policy: sync
     sources:

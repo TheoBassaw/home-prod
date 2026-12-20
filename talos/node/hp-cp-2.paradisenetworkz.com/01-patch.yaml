@@ -33,6 +33,11 @@ provisioning:
     match: disk.wwid == "nvme.1987-3230313032323531323032333233-5043496520535344-00000001"
   grow: true
   minSize: 500GB
+encryption:
+  provider: luks2
+  keys:
+    - slot: 0
+      tpm: {}
 ---
 apiVersion: v1alpha1
 kind: LVMVolumeGroupConfig

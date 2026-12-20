@@ -1,9 +1,0 @@
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: linstor-passphrase
-  namespace: piraeus-system
-type: Opaque
-stringData:
-  MASTER_PASSPHRASE: ${LINSTOR_MASTER_PASSPHRASE}
