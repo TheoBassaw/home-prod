@@ -94,7 +94,7 @@ shell = "bash -euo pipefail -c"
 
 [tools]
 fnox                           = "1.54.0"
-just                           = "1.59.0"
+just                           = "1.60.0"
 krew                           = "0.5.0"
 kubectl                        = "1.38.0"
 talosctl                       = "1.14.8"
