@@ -43,7 +43,19 @@ fnox exec -- kubectl create secret generic openbao-admin-credentials -n openbao-
   --save-config --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-Running this command is not needed on subsequent cluster bootstraps
+Add the environment variable to the helm chart as well:
+```yaml
+server:
+  extraSecretEnvironmentVars:
+    - envName: OPENBAO_ADMIN_PASSWORD
+      secretName: openbao-admin-credentials
+      secretKey: OPENBAO_ADMIN_PASSWORD
+      optional: true
+```
+
+Running this command is not needed on subsequent cluster bootstraps.
+Remove the environment variable at the end, to not cause
+CreateContainerConfigError with future bootstraps.
 
 ## Bootstrap
 

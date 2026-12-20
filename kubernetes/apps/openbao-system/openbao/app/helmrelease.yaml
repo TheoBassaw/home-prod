@@ -170,9 +170,6 @@ spec:
         - envName: OPENBAO_SEAL_KEY
           secretName: openbao-seal
           secretKey: OPENBAO_SEAL_KEY
-        - envName: OPENBAO_ADMIN_PASSWORD
-          secretName: openbao-admin-credentials
-          secretKey: OPENBAO_ADMIN_PASSWORD
       volumes:
         - name: openbao-tls
           secret:
